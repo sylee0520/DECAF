@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DECAF — Cost-based Dynamic Agentic Planning under Budget Constraints</title><meta name="description" content="DECAF allocates an agent’s budget across planning, execution and repair. Explore the ICLR 2027 paper and compare results on five benchmarks."><link rel="icon" href="graph.svg"><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="wrap"><a class="logo" href="#overview"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 14h21q0 13-10 13T4 14M25 16q10-2 4 5l-6 2M3 30h24M15 11Q8 8 15 4M20 11l4-5M10 11L5 6"/><circle cx="15" cy="4" r="2" fill="#ed602d" stroke="#ed602d"/></svg>DECAF</a><nav><a href="#overview">Overview</a><a href="#method">Method</a><a href="#results">Results</a><a href="#lessons">Lessons</a><a href="#citation">Citation</a></nav></div></header>
+<main>
+<div id="overview"><div class="wrap hero">
+<div><div class="tag"><i></i> ICLR 2027</div>
+<h1>DECAF</h1>
+<h2>Cost-based Dynamic Agentic Planning under Budget Constraints</h2>
+<div class="authors"><span>Seongyun Lee<sup>1*</sup></span> <span>Gangwoo Kim<sup>2</sup></span> <span>Çağatay Demiralp<sup>2</sup></span><br><span>Suvodeep Majumder<sup>2</sup></span> <span>Konstantinos Kanellis<sup>2</sup></span> <span>Song Feng<sup>2</sup></span></div>
+<p class="aff"><sup>1</sup> KAIST AI &emsp; <sup>2</sup> Amazon</p>
+<div class="actions">
+<a class="btn primary" href="DECAF-v2-ICLR2027.pdf" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6"/></svg>Paper</a>
+<a class="btn" href="DECAF-v2-Figures.pdf" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m4 19 6-6 3 3 4-5 4 5"/></svg>Figures</a>
+<a class="btn" href="#citation"><svg viewBox="0 0 24 24"><path d="M9 4H7v6l-3 2v5h6v-5H7m13-8h-2v6l-3 2v5h6v-5h-3"/></svg>BibTeX</a>
+</div></div>
+<img src="graph.svg" alt="A coffee cup illustrated in blue ink. A branching plan graph rises like steam, with the chosen route marked in orange.">
+</div></div>
+<div class="numbers"><div class="wrap"><div><b>+4.2 <em>pp</em></b>Mean accuracy gain</div><div><b>0.65<em>×</em></b>Mean token cost</div><div><b>5</b>Agent benchmarks</div><p>Compared with TAPE in uncapped runs, with equal weight per benchmark.</p></div></div>
+<section id="method" class="wrap story">
+<div class="tag">Research brief · 5 min read</div>
+<h2>Why can spending less improve accuracy?</h2>
+<p class="lead">Imagine an agent trying to pay a roommate half the electricity bill. It has to locate the bill, identify the recipient and send the right amount. Should it spend another model call looking for a cheaper way to find the bill?</p>
+<p>That call has a price. So does every draft the agent discards. If it keeps searching, it can run out of money before it pays anyone. If it stops too early, it might act on a stale contact. An agent has to decide when more planning is worth the cost.</p>
+<p>DECAF makes that decision as the task unfolds. On AppWorld, it generated fewer plans than TAPE, a planner that also combines drafts into a graph. A larger share of those plans could actually reach the goal. That pattern helps explain how accuracy can rise as spending falls.</p>
+<details><summary>Read the paper abstract</summary><p id="abstract"></p></details>
+<div class="tag sub">Method</div>
+<h2>Follow a payment through the plan graph</h2>
+<p>Each node represents a possible state of the task. The agent simulates the steps before using real tools. The example below uses AppWorld action prices to illustrate the decisions. It is a worked example, separate from the benchmark measurements.</p>
+<h3>Keep the useful part of a failed draft</h3>
+<figure><a href="method.svg" target="_blank" rel="noopener"><div class="slice one"><img src="method.svg" alt="The PDF and app paths both find the bill. The stale contact leads to a dead end, while verifying the recipient leads to payment."></div></a><figcaption>Both drafts reach the same bill. Either lookup can now lead to a verified recipient.</figcaption></figure>
+<p>The first draft parses a PDF but follows an outdated contact. A second draft queries the app and verifies the recipient. If the account, amount and billing period agree, DECAF can merge the two states. This lets the first draft borrow the second draft’s successful ending.</p>
+<p>DECAF begins with one draft and adds another only if it still needs a route and expects to have enough money left to execute it. It stops at the first goal-reaching graph or a planning limit, with at most eight drafts per construction.</p>
+<h3>Choose a route the agent can finish</h3>
+<p>The planner rules out paths that exceed the balance. It scores the rest by weighing progress against cost, giving earlier progress more weight. A more expensive route can win if the extra progress justifies the price. Here the routes have equal scores, so the cheaper one wins whenever both fit.</p>
+<div class="demo"><div class="tag">Illustrative example</div><h3>Pay half the electricity bill</h3><p>Both routes have the same score. Adjust the remaining action budget to see which can finish.</p>
+<label for="budget">Action budget <output id="amount">3.0¢</output></label>
+<input id="budget" type="range" min="1" max="6" value="3" step=".5">
+<div class="route"><strong>Query the app</strong> 2.0¢<div class="track"><i style="width:33.333%"></i></div></div>
+<div class="route"><strong>Parse the PDF</strong> 4.5¢<div class="track"><i style="width:75%"></i></div></div>
+<p id="decision" aria-live="polite"></p><small>Each route includes 0.5¢ for verification and 1¢ for payment. Planning tokens are excluded.</small></div>
+<h3>Repair the remaining steps</h3>
+<figure><a href="method.svg" target="_blank" rel="noopener"><div class="slice three"><img src="method.svg" alt="Keep the verified bill and retry only the lookup, ID verification and payment."></div></a><figcaption>The completed lookup stays in the plan. The dashed path shows a possible repair.</figcaption></figure>
+<p>Suppose the recipient lookup fails during execution. If a repair is affordable, the agent can start from the bill it already found. Repeating the whole task would waste a lookup and could repeat actions that changed the environment.</p>
+<p>For smaller discrepancies, DECAF compares predicted and observed progress. A shortfall must clear both a minimum threshold and a threshold tied to the cost of rebuilding. An outright failure or a route that has become unaffordable triggers a repair check directly.</p>
+<a class="full" href="method.svg" target="_blank" rel="noopener">View the complete method diagram</a>
+</section>
+<section class="wrap" id="results"><div class="tag">Results · Uncapped runs</div><h2>Does the gain survive without a cap?</h2>
+<p class="intro">Yes. With no deadline on spending, DECAF beats TAPE on accuracy in four benchmarks and ties it on MCP-Universe. It spends less on all five. Avoiding a budget cutoff can explain only part of the story.</p>
+<p class="intro">Select a benchmark to compare eight planners using the same model and tools. Accuracy uses the benchmark’s own task metric. Token cost is the mean cost of model inputs and outputs per task.</p>
+<div id="tabs"></div><div id="chart" aria-live="polite"></div><p id="insight"></p>
+<div class="note">The headline +4.2 percentage points averages five accuracy differences. The 0.65× cost ratio divides DECAF’s average token cost by TAPE’s average across the same five benchmarks. Each benchmark has equal weight.</div></section>
+<section class="wrap story" id="analysis"><div class="tag">Evidence</div><h2>Where the gains come from</h2>
+<p>Three measurements help separate the effects of drafting, recovery and route choice. Each answers a different question about what happens inside the planner.</p>
+<h3>Fewer drafts, more usable plans</h3>
+<div class="compare"><div><b>7.0 → 2.3</b>Drafts per AppWorld task</div><div><b>42.5% → 78.8%</b>Share of valid plans</div></div>
+<p>These are averages for TAPE and DECAF, respectively. TAPE generates a fixed batch on every construction. DECAF can act after one successful draft and reserve extra attempts for tasks that still lack a solution. The higher valid-plan share is consistent with more selective drafting. By itself, that share cannot tell us which change improved accuracy.</p>
+<p>To isolate the drafting policy, the authors also added adaptive breadth to two other planners. On AppWorld, BATS gained 5.3 percentage points and BAVT gained 5.6. BATS spent more, while BAVT spent less. The benefit of adapting search can show up in accuracy even when it costs extra.</p>
+<h3>Selective repairs and cheaper routes</h3>
+<p>In Sokoban, DECAF recovered on 63.6% of its repair attempts, compared with 36.0% for TAPE. Those planners choose different moments to intervene. A stronger test is to remove the repair gate from DECAF itself. Cost then rose from 51.1¢ to 88.6¢ per task, while accuracy fell from 57.5% to 57.0%.</p>
+<figure><a href="ablation.svg" target="_blank" rel="noopener"><img src="ablation.svg" loading="lazy" alt="Removing the repair gate raises cost most on Sokoban and AppWorld. Removing priced selection raises it most on MuSiQue."></a><figcaption>Each point shows one component removed from DECAF. Farther right means more spending. Higher means more accuracy lost. Select the plot to enlarge it.</figcaption></figure>
+<p>MuSiQue rewards a different decision. A retrieval step can range from a 0.5¢ keyword search to a 6¢ retrieval with reranking. Removing cost from route selection raised spending by 84.6% and lowered accuracy by 0.7 points. For this task, comparing the prices of existing routes saved the most.</p>
+<h3>How the decisions work together</h3>
+<p>At the base cap, enabling the three components separately gave gains of 2.1, 1.4 and 2.6 points over a planner with all three disabled. Together they gained 7.8 points. The extra 1.7 points had a paired 95% confidence interval of 0.7 to 2.7 points across five seeds.</p>
+<figure><a href="interaction.svg" target="_blank" rel="noopener"><img src="interaction.svg" loading="lazy" alt="The full planner gains 7.8 percentage points, exceeding the sum of the individual gains of 6.1."></a><figcaption>This comparison covers AppWorld, MuSiQue and MCP-Universe. Its baseline is the all-disabled planner, distinct from TAPE in the uncapped results.</figcaption></figure>
+<h3>Would a last-minute answer close the gap?</h3>
+<p>In a separate AppWorld test, planners could submit their best available answer when the budget ran out. TAPE’s no-answer rate fell from 12% to 1%. Its accuracy rose only from 63.5% to 64.8%. DECAF reached 77.1% with the same fallback. Returning something at the deadline still left a 12.3-point gap.</p>
+<p>There are limits to what these tests establish. A simulation can overestimate progress, two states can look alike while hiding different accounts, and fixed prices can miss changes in real tool costs. The results describe these benchmarks and pricing assumptions.</p></section>
+<section class="wrap story" id="lessons"><div class="tag">Lessons for agent builders</div><h2>What to take into your next agent</h2>
+<h3>Reserve the cost of finishing.</h3><p>Before requesting another draft, estimate what the remaining actions will cost. On a task with a workable route, measure what the next draft could realistically save.</p>
+<h3>Make recovery local.</h3><p>Record which steps have already succeeded and which actions changed the world. After a failure, rebuild from the last verified state. Track both cost per recovery and the fraction of repairs that succeed.</p>
+<h3>Count correct completions separately from replies.</h3><p>Log how often the agent runs out of budget, how often it responds and how often it completes the task correctly. The AppWorld fallback shows how easily the first two measures can improve while the third barely moves.</p>
+<p class="note">The practical question for each extra model call is whether it makes a correct finish more likely with the budget left.</p></section>
+<section class="wrap" id="citation"><div class="tag">Citation</div><div class="row"><h2>BibTeX</h2><button class="btn" id="copy">Copy BibTeX</button></div>
+<pre id="bib">@inproceedings{lee2027decaf,
+  title = {{DECAF}: Cost-based Dynamic Agentic Planning under Budget Constraints},
+  author = {Lee, Seongyun and Kim, Gangwoo and Demiralp, Çağatay and
+            Majumder, Suvodeep and Kanellis, Konstantinos and Feng, Song},
+  booktitle = {International Conference on Learning Representations},
+  year = {2027}
+}</pre>
+<p class="foot">* Work done during an internship at Amazon. &nbsp; <a href="mailto:seongyun@kaist.ac.kr">seongyun@kaist.ac.kr</a></p></section>
+</main><script src="site.js"></script></body></html>
