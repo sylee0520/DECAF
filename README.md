@@ -45,7 +45,7 @@ Across five benchmarks, DECAF gained **4.2 percentage points in mean accuracy at
 
 Each benchmark gets equal weight. Cost is the mean token charge per task in US cents. The cost ratio divides the two cross-benchmark means.
 
-[Compare all eight planners](https://sylee0520.github.io/DECAF/#results) · [See Table 1](https://sylee0520.github.io/DECAF/DECAF-v2-ICLR2027.pdf#page=5) · [View five-seed confidence intervals](https://sylee0520.github.io/DECAF/DECAF-v2-ICLR2027.pdf#page=6)
+[Compare all eight planners](https://sylee0520.github.io/DECAF/#results) · [See Table 1](https://sylee0520.github.io/DECAF/DECAF-v2-ICLR2027.pdf#page=6) · [View five-seed confidence intervals](https://sylee0520.github.io/DECAF/DECAF-v2-ICLR2027.pdf#page=7)
 
 ### Why did accuracy rise as spending fell?
 
